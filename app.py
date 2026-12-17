@@ -39,11 +39,25 @@ if file:
     ax.pie(jumlah, labels=jumlah.index, autopct="%1.1f%%")
     st.pyplot(fig)
 
-    for label in jumlah.index:
+    import re
+    STOP = set("""yang yg dan di ke dari ini itu saya aku sy kami kita untuk buat utk dengan dgn
+    ada aja saja juga sudah udah sdh nya ya pada atau tapi karena jadi kalau kalo bisa lagi
+    sangat banget dalam akan pun sih kok apa baru aplikasi aplikasinya apk pinjaman pinjam
+    kta kilat""".split())
+
+    def bersih(t):
+        t = re.sub(r"[^a-z\s]", " ", str(t).lower())
+        t = " ".join(t.split())
+        t = re.sub(r"\bdi (tolak|acc|terima)\b", r"di\1", t)
+        return re.sub(r"\b(tidak|tdk|gak|ga|belum|kurang) ", "tidak_", t)
+
+    for label in ["Positif", "Negatif"]:
         st.subheader(f"WordCloud {label}")
-        isi = " ".join(df[df.sentimen == label].review.astype(str)).lower()
-        if isi.split():
-            try:
-                st.image(WordCloud(background_color="white").generate(isi).to_array())
-            except ValueError:
-                st.write("Belum cukup kata.")
+        isi = " ".join(bersih(t) for t in df[df.sentimen == label].review)
+        try:
+            wc = WordCloud(width=900, height=450, background_color="white",
+                           stopwords=STOP, collocations=False,
+                           normalize_plurals=False, max_words=60).generate(isi)
+            st.image(wc.to_array())
+        except ValueError:
+            st.write("Belum cukup kata.")
